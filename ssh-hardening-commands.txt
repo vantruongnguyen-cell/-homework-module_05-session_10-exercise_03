@@ -1,0 +1,31 @@
+# Bài tập 3: Tăng cường bảo mật SSH (SSH Hardening) trên Ubuntu 22.04 LTS
+
+# 1. Tạo cặp SSH Key (ED25519) trên máy cá nhân (Windows CMD / PowerShell)
+ssh-keygen -t ed25519 -C "deploy-ssh-key"
+
+# 2. Xem nội dung Public Key trên máy cá nhân
+type %USERPROFILE%\.ssh\id_ed25519.pub
+# (Hoặc trên PowerShell: Get-Content $env:USERPROFILE\.ssh\id_ed25519.pub)
+
+# 3. Thêm Public Key vào ~/.ssh/authorized_keys của user deploy trên VPS/Ubuntu
+mkdir -p ~/.ssh
+chmod 700 ~/.ssh
+echo "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICbcbZ1k5dveWWorr252rxADw8WWtHTCP8CLK3sHme3y deploy-ssh-key" >> ~/.ssh/authorized_keys
+chmod 600 ~/.ssh/authorized_keys
+
+# 4. Sao lưu cấu hình SSH và tắt đăng nhập root + tắt đăng nhập bằng mật khẩu
+sudo cp /etc/ssh/sshd_config /etc/ssh/sshd_config.bak
+sudo sed -i 's/^#\?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
+sudo sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config
+
+# 5. Kiểm tra cú pháp cấu hình và khởi động lại dịch vụ SSH
+sudo sshd -t
+sudo service ssh restart
+sudo service ssh status
+
+# 6. Kiểm tra đăng nhập từ máy cá nhân
+# - Đăng nhập bằng user deploy với SSH Key (Thành công):
+ssh -i %USERPROFILE%\.ssh\id_ed25519 deploy@172.30.70.50
+
+# - Thử đăng nhập trực tiếp bằng user root (Bị từ chối - Permission denied):
+ssh root@172.30.70.50
